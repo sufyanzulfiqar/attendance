@@ -266,6 +266,27 @@ function renderStatus(s) {
   show('vMain');
 }
 
+/* Two taps instead of a popup (some phones block "Are you sure?" popups).
+   First tap shows what will be saved; second tap on the same button saves. Changing anything resets it. */
+function askTwice(btn, msgEl, msg) {
+  if (btn.getAttribute('data-sure') === '1') { resetAsk(btn); return true; }
+  btn.setAttribute('data-sure', '1');
+  if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', btn.textContent);
+  btn.textContent = 'YES, SAVE';
+  var el = $(msgEl); el.textContent = msg;
+  return false;
+}
+function resetAsk(btn) {
+  btn.removeAttribute('data-sure');
+  if (btn.getAttribute('data-label')) btn.textContent = btn.getAttribute('data-label');
+}
+function resetOnChange(boxId, btnId) {
+  var box = $(boxId);
+  ['input', 'change', 'click'].forEach(function (ev) {
+    box.addEventListener(ev, function (e) { if (e.target.id !== btnId && (ev !== 'click' || e.target.tagName === 'BUTTON')) resetAsk($(btnId)); });
+  });
+}
+
 /* ---------- Forgot a past day (employee) ---------- */
 function segVal(id) { return Number($(id).getAttribute('data-break')); }
 function hookSeg(id) {
@@ -277,6 +298,7 @@ function hookSeg(id) {
   });
 }
 hookSeg('pBreak'); hookSeg('fBreak');
+resetOnChange('pastBox', 'bPastSave'); resetOnChange('fixBox', 'bFixSave');
 function fillSelect(sel, items, firstText) {
   var keep = sel.value; sel.innerHTML = '';
   if (firstText) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = firstText; sel.append(o0); }
@@ -300,7 +322,7 @@ $('bPastSave').onclick = function () {
   var worked = mins(fi) - mins(st); if (worked <= 0) worked += 1440; worked -= segVal('pBreak');
   if (worked <= 0) { $('ePast').textContent = 'Please check the times.'; return; }
   var label = $('pDay').options[$('pDay').selectedIndex].textContent;
-  if (!confirm('Save ' + label + ': ' + st + ' to ' + fi + ' (' + hm(worked / 60) + ')?\nYou cannot change it later.')) return;
+  if (!askTwice(this, 'ePast', label + ': ' + st + ' to ' + fi + ' = ' + hm(worked / 60) + '. Correct? Tap the button again to save.')) return;
   call('addPastDay', [me.name, me.pin, day, st, fi, segVal('pBreak')], function (s) {
     $('pStart').value = ''; $('pFinish').value = '';
     renderStatus(s);
@@ -499,7 +521,7 @@ $('bFixSave').onclick = function () {
   var worked = mins(fi) - mins(st); if (worked <= 0) worked += 1440; worked -= segVal('fBreak');
   if (worked <= 0) { $('eFix').textContent = 'Please check the times.'; return; }
   var label = $('fDay').options[$('fDay').selectedIndex].textContent;
-  if (!confirm('Save for ' + n + ', ' + label + ': ' + st + ' to ' + fi + ' (' + hm(worked / 60) + ')?')) return;
+  if (!askTwice(this, 'eFix', n + ', ' + label + ': ' + st + ' to ' + fi + ' = ' + hm(worked / 60) + '. Correct? Tap the button again to save.')) return;
   call('ownerSetDay', [ownerPin, n, d, st, fi, segVal('fBreak'), weekOffset], function (w) {
     $('fStart').value = ''; $('fFinish').value = '';
     renderWeek(w);
