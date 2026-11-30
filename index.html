@@ -258,9 +258,7 @@ function renderPast(s) {
   var p = s.past || { open: false, days: [], note: '' };
   var days = p.days || [];
   fillSelect($('pDay'), days.map(function (d) { return { value: d.date, text: d.label }; }), days.length > 1 ? '— choose a day —' : '');
-  var info = p.note || '';
-  if (p.open && !days.length) info = 'Every day this week already has a time. ' + info;
-  $('pastInfo').textContent = info;
+  $('pastInfo').textContent = p.note || '';
   $('pastForm').classList.toggle('hide', !p.open || !days.length);
 }
 $('bPastOpen').onclick = function () { $('pastBox').classList.remove('hide'); $('bPastOpen').classList.add('hide'); $('ePast').textContent = ''; };
