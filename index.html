@@ -235,7 +235,8 @@ function renderStatus(s) {
   } else if (s.todayDone) {
     $('stText').append('Today is done: ');
     var b2 = document.createElement('b'); b2.textContent = s.todayDone.start + ' – ' + s.todayDone.finish + ' (' + h1(s.todayDone.hours) + ')'; $('stText').append(b2);
-    $('stText').append('. To change it, press Edit below.');
+    var byBoss = s.week.days.some(function (d) { return d.start === s.todayDone.start && d.finish === s.todayDone.finish && d.editable === false; });
+    $('stText').append(byBoss ? '. Your boss set this time. Ask your boss if it needs changing.' : '. To change it, press Edit below.');
   } else {
     $('stText').textContent = 'Not started yet';
   }
@@ -255,7 +256,10 @@ function renderStatus(s) {
     var r = document.createElement('div'); r.className = 'row';
     var a = document.createElement('span'); a.textContent = d.label + '  ' + d.start + ' – ' + (d.finish || '…');
     var c = document.createElement('span'); c.textContent = d.finish ? h1(d.hours) : 'working';
-    if (canEdit && d.editable !== false) {
+    if (d.editable === false) {
+      var sb = document.createElement('small'); sb.className = 'muted'; sb.style.marginLeft = '8px'; sb.textContent = '(set by boss)';
+      c.append(sb);
+    } else if (canEdit) {
       var e = document.createElement('button'); e.className = 'ed'; e.textContent = 'Edit';
       e.onclick = function () { openEdit(d); };
       c.append(e);
