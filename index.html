@@ -133,7 +133,10 @@
       </div>
       <button class="btn b" id="bEdSave">Save changes</button>
       <div class="err" id="eEd"></div>
-      <button class="link" id="bEdClose">Cancel</button>
+      <div class="two" style="align-items:center">
+        <div><button class="link" id="bEdClose">Cancel</button></div>
+        <div style="text-align:right"><button class="ghost" id="bEdDel" style="color:var(--red);border-color:var(--red)">Delete this day</button></div>
+      </div>
     </div>
     <button class="link" id="bLogout">Not you? Log out</button>
   </div>
@@ -302,7 +305,7 @@ function hookSeg(id) {
   });
 }
 hookSeg('pBreak'); hookSeg('fBreak');
-resetOnChange('pastBox', 'bPastSave'); resetOnChange('fixBox', 'bFixSave');
+resetOnChange('pastBox', 'bPastSave'); resetOnChange('fixBox', 'bFixSave'); resetOnChange('editBox', 'bEdDel');
 function fillSelect(sel, items, firstText) {
   var keep = sel.value; sel.innerHTML = '';
   if (firstText) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = firstText; sel.append(o0); }
@@ -343,7 +346,7 @@ function setSeg(id, m) {
   Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (x) { x.classList.toggle('on', Number(x.getAttribute('data-m')) === Number(m)); });
 }
 function openEdit(d) {
-  editing = d; clearMsgs(); $('eEd').textContent = '';
+  editing = d; clearMsgs(); $('eEd').textContent = ''; resetAsk($('bEdDel')); resetAsk($('bEdSave'));
   $('edTitle').textContent = 'Change ' + d.label;
   $('edStart').value = d.start; $('edFinish').value = d.finish || '';
   var done = !!d.finish;
@@ -353,7 +356,20 @@ function openEdit(d) {
   $('editBox').classList.remove('hide');
   $('editBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-$('bEdClose').onclick = function () { editing = null; $('editBox').classList.add('hide'); };
+$('bEdClose').onclick = function () { editing = null; resetAsk($('bEdDel')); $('editBox').classList.add('hide'); };
+$('bEdDel').onclick = function () {
+  if (!editing) return;
+  clearMsgs(); $('eEd').textContent = '';
+  var d = editing;
+  if (!askTwice(this, 'eEd', 'Delete ' + d.label + ' (' + d.start + '–' + (d.finish || '…') + ')? Your boss will see that it was deleted. Tap again to delete.')) {
+    this.textContent = 'YES, DELETE'; return;
+  }
+  call('deleteMyEntry', [me.name, me.pin, d.date, d.start, d.finish || ''], function (s) {
+    editing = null;
+    renderStatus(s);
+    $('okMain').textContent = 'Deleted ' + d.label + '.';
+  }, 'eEd', this);
+};
 $('bEdSave').onclick = function () {
   if (!editing) return;
   clearMsgs(); $('eEd').textContent = '';
