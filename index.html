@@ -232,10 +232,14 @@ function renderStatus(s) {
   if (open) {
     $('stText').append('Started at: ');
     var b = document.createElement('b'); b.textContent = s.open.start + (s.open.label !== s.todayLabel ? ' (' + s.open.label + ')' : ''); $('stText').append(b);
+  } else if (s.todayDone) {
+    $('stText').append('Today is done: ');
+    var b2 = document.createElement('b'); b2.textContent = s.todayDone.start + ' – ' + s.todayDone.finish + ' (' + h1(s.todayDone.hours) + ')'; $('stText').append(b2);
+    $('stText').append('. To change it, press Edit below.');
   } else {
     $('stText').textContent = 'Not started yet';
   }
-  $('startBox').classList.toggle('hide', open);
+  $('startBox').classList.toggle('hide', open || !!s.todayDone);
   $('finishBox').classList.toggle('hide', !open);
   forgot = open && s.open.forgot;
   confirmLong = false; $('bFinish').textContent = 'FINISH';
