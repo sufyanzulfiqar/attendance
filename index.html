@@ -50,6 +50,7 @@
   .card { border:1px solid #c9ced6; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; background:#fafbfc; }
   .card h3 { margin:0; font-size:17px; color:var(--navy); }
   .two { display:flex; gap:10px; } .two > div { flex:1; min-width:0; }
+  .row .ed { border:1px solid #c9ced6; background:#fff; color:var(--navy); border-radius:8px; padding:3px 10px; font-size:13px; font-weight:600; margin-left:8px; }
 </style>
 </head>
 <body>
@@ -116,6 +117,23 @@
     <div>
       <div class="row"><b>This week</b><b id="wkTotal"></b></div>
       <div id="wkDays"></div>
+    </div>
+    <!-- Edit one of my days -->
+    <div class="card hide" id="editBox">
+      <h3 id="edTitle">Change times</h3>
+      <div class="two">
+        <div><label for="edStart">Start time</label><input id="edStart" type="time"></div>
+        <div id="edFinWrap"><label for="edFinish">Finish time</label><input id="edFinish" type="time"></div>
+      </div>
+      <div id="edBreakWrap">
+        <label>Break taken?</label>
+        <div class="seg" data-break="30" id="edBreak">
+          <button data-m="0">None</button><button data-m="30" class="on">30 min</button><button data-m="60">60 min</button>
+        </div>
+      </div>
+      <button class="btn b" id="bEdSave">Save changes</button>
+      <div class="err" id="eEd"></div>
+      <button class="link" id="bEdClose">Cancel</button>
     </div>
     <button class="link" id="bLogout">Not you? Log out</button>
   </div>
@@ -228,12 +246,19 @@ function renderStatus(s) {
   renderPast(s);
   $('wkTotal').textContent = h1(s.week.total);
   var box = $('wkDays'); box.innerHTML = '';
+  var canEdit = !!(s.past && s.past.open);
   s.week.days.forEach(function (d) {
     var r = document.createElement('div'); r.className = 'row';
     var a = document.createElement('span'); a.textContent = d.label + '  ' + d.start + ' – ' + (d.finish || '…');
     var c = document.createElement('span'); c.textContent = d.finish ? h1(d.hours) : 'working';
+    if (canEdit && d.editable !== false) {
+      var e = document.createElement('button'); e.className = 'ed'; e.textContent = 'Edit';
+      e.onclick = function () { openEdit(d); };
+      c.append(e);
+    }
     r.append(a, c); box.append(r);
   });
+  $('editBox').classList.add('hide');
   show('vMain');
 }
 
@@ -280,6 +305,41 @@ $('bPastSave').onclick = function () {
   }, 'ePast', this);
 };
 
+/* ---------- Edit one of my days (employee) ---------- */
+var editing = null;
+hookSeg('edBreak');
+function setSeg(id, m) {
+  $(id).setAttribute('data-break', String(m));
+  Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (x) { x.classList.toggle('on', Number(x.getAttribute('data-m')) === Number(m)); });
+}
+function openEdit(d) {
+  editing = d; clearMsgs(); $('eEd').textContent = '';
+  $('edTitle').textContent = 'Change ' + d.label;
+  $('edStart').value = d.start; $('edFinish').value = d.finish || '';
+  var done = !!d.finish;
+  $('edFinWrap').classList.toggle('hide', !done);
+  $('edBreakWrap').classList.toggle('hide', !done);
+  setSeg('edBreak', done ? (d.breakMin || 0) : 30);
+  $('editBox').classList.remove('hide');
+  $('editBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('bEdClose').onclick = function () { editing = null; $('editBox').classList.add('hide'); };
+$('bEdSave').onclick = function () {
+  if (!editing) return;
+  clearMsgs(); $('eEd').textContent = '';
+  var d = editing, st = $('edStart').value, fi = d.finish ? $('edFinish').value : '';
+  if (!st || (d.finish && !fi)) { $('eEd').textContent = 'Please enter the time.'; return; }
+  if (d.finish) {
+    var worked = mins(fi) - mins(st); if (worked <= 0) worked += 1440; worked -= segVal('edBreak');
+    if (worked <= 0) { $('eEd').textContent = 'Please check the times.'; return; }
+  }
+  call('editMyEntry', [me.name, me.pin, d.date, d.start, d.finish || '', st, fi, d.finish ? segVal('edBreak') : 0], function (s) {
+    editing = null;
+    renderStatus(s);
+    $('okMain').textContent = 'Saved ' + d.label + (d.finish ? ': ' + h1(s.savedHours || 0) : '');
+  }, 'eEd', this);
+};
+
 function refresh() { call('getMyStatus', [me.name, me.pin], renderStatus, 'eMain'); }
 
 /* Keep the pre-filled time current until the employee changes it themselves */
@@ -294,7 +354,7 @@ setInterval(tickTimes, 20000);
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) return;
   tickTimes();
-  if (me && !$('vMain').classList.contains('hide') && !touched.inStart && !touched.inFinish && !confirmLong) refresh();
+  if (me && !$('vMain').classList.contains('hide') && !touched.inStart && !touched.inFinish && !confirmLong && !editing) refresh();
 });
 window.addEventListener('focus', tickTimes);
 /* '' = let the server use the real time now */
