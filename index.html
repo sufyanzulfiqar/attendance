@@ -208,7 +208,7 @@
 <script>
 /* The Google Apps Script web app (data stays in the owner's Google Sheet). */
 var API = 'https://script.google.com/macros/s/AKfycbyLKDyBkj1x1e7T37T8Uyx6IuKzh4NwsB8XKRwNWukFbmCUHeNT6LrOA1DFSkVdzqJ5DA/exec';
-var MODE = /[?&]owner=1(&|$)/.test(location.search) ? 'owner' : 'staff';
+var MODE = (/[?&]owner=1(&|$)/.test(location.search) || /\/owner\/(index\.html)?$/.test(location.pathname)) ? 'owner' : 'staff';
 var KEY = 'crewAttendance.v1';
 var me = null, ownerPin = null, weekOffset = 0, breakMin = 30;
 
