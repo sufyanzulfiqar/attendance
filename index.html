@@ -7,21 +7,22 @@
 <title>Timesheet AB – AB Building and Co</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Timesheet AB">
-<meta name="application-name" content="Timesheet AB">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <script>
-// Owner page (?owner=1) gets its own home-screen name and icon
-if (/[?&]owner=1(&|$)/.test(location.search)) {
-  document.title = 'AB Owner – AB Building and Co';
-  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'AB Owner';
-  document.querySelector('meta[name="application-name"]').content = 'AB Owner';
-  document.querySelector('link[rel="manifest"]').href = 'manifest-owner.webmanifest';
-  document.querySelector('link[rel="apple-touch-icon"]').href = 'icons/owner-apple-touch-icon.png';
-  document.querySelector('link[rel="icon"]').href = 'icons/owner-icon-192.png';
-}
+// Write the home-screen name and icon tags while the page loads, so the phone
+// only ever sees one set: "AB Owner" (orange) for ?owner=1, "Timesheet AB" (navy) otherwise.
+(function () {
+  var owner = /[?&]owner=1(&|$)/.test(location.search);
+  var name = owner ? 'AB Owner' : 'Timesheet AB';
+  var pre = owner ? 'icons/owner-' : 'icons/';
+  document.title = name + ' – AB Building and Co';
+  document.write(
+    '<meta name="apple-mobile-web-app-title" content="' + name + '">' +
+    '<meta name="application-name" content="' + name + '">' +
+    '<link rel="manifest" href="' + (owner ? 'manifest-owner.webmanifest' : 'manifest.webmanifest') + '">' +
+    '<link rel="apple-touch-icon" href="' + pre + 'apple-touch-icon.png">' +
+    '<link rel="icon" type="image/png" sizes="192x192" href="' + pre + 'icon-192.png">'
+  );
+})();
 </script>
 <style>
   :root { --navy:#1f3a5f; --green:#1e9e4a; --red:#d93b30; --ot:#c25e00; --bg:#f2f4f7; }
